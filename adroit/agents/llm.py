@@ -1057,6 +1057,10 @@ def preflight_line(model: str, reserved: float, committed: float, cap: float | N
     limit = f"the ${cap:.2f} hard cap" if cap is not None else "no cap"
     refused = cap is not None and committed + reserved > cap
     over = "; this exceeds the cap, so it is not sent" if refused else ""
+    if route == "handoff":
+        return (f"hand-off request: {model}, answered by {route_words(route)} (not billed to an API key); counting "
+                f"up to ${reserved:.4f} at its API price from estimated tokens; committed ${committed:.4f} of {limit}"
+                + over)
     if plan := route_words(route):
         return (f"plan request: {model} on {plan} (not billed to an API key); counting up to ${reserved:.4f} at its "
                 f"API price before dispatch; committed ${committed:.4f} of {limit}" + over)

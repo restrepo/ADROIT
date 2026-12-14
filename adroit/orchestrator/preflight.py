@@ -100,7 +100,11 @@ def spent_text(llm) -> str:
     from adroit.agents.subscription import route_words
     from adroit.orchestrator.accounting import account_text
     inner = getattr(llm, "_inner", None)
-    plan = route_words(getattr(inner, "route", "") or "")
+    route = getattr(inner, "route", "") or ""
+    plan = route_words(route)
+    if route == "handoff":
+        return account_text(llm.account) + (f" (answered by {plan}: counted at the model's API price from estimated "
+                                            "tokens, billed to no API key)")
     return account_text(llm.account) + (f" (plan usage on {plan}: counted at the model's API price, billed to no "
                                         "API key)" if plan else "")
 

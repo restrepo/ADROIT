@@ -48,6 +48,7 @@ ui = [
 
 [project.scripts]
 adroit = "adroit.orchestrator.cli:app"
+adroit-mcp = "adroit.mcp_server:main"
 
 [dependency-groups]
 dev = [

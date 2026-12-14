@@ -49,6 +49,7 @@ from types import SimpleNamespace
 
 API = "api"
 CLAUDE_CODE, CODEX = "claude-code", "codex"
+HANDOFF = "handoff"      # not a plan's tool: requests handed to the person's own assistant (``agents.handoff``)
 TIMEOUT_S = 1800.0                 # one request: a reasoning model may think for many minutes
 STATUS_TIMEOUT_S = 30.0
 
@@ -68,6 +69,8 @@ class Route:
 ROUTES = {
     CLAUDE_CODE: Route(CLAUDE_CODE, "claude", "anthropic", "Claude Code", "your Claude plan", "claude auth login"),
     CODEX: Route(CODEX, "codex", "openai", "Codex", "your ChatGPT plan", "codex login", "codex logout"),
+    # either provider's requests, where ``ADROIT_HANDOFF`` names a folder; never offered as a plan (``ENABLED``)
+    HANDOFF: Route(HANDOFF, "", "any", "ADROIT's MCP hand-off", "your own assistant", ""),
 }
 BY_PROVIDER = {r.provider: r for r in ROUTES.values()}
 # the routes a release offers (module docstring): OpenAI's, through Codex. The other is written and switched off.
@@ -736,6 +739,8 @@ def route_for(provider: str) -> str:
     provider's tool where one is offered (``ENABLED``) and the person asked for it. Any other value is refused, never
     read as the default: for a provider with no tool offered, the API key is the only account."""
     from adroit.core.config import get_settings
+    if getattr(get_settings(), "handoff", ""):       # every request handed to the person's own assistant
+        return HANDOFF
     chosen = (getattr(get_settings(), f"{provider}_account", API) or API).strip().lower()
     if chosen == API:
         return API
@@ -752,6 +757,9 @@ def route_for(provider: str) -> str:
 def transport_for(provider: str) -> Transport | None:
     """The provider's transport where its route is a tool; None for the API-key route."""
     route = route_for(provider)
+    if route == HANDOFF:
+        from adroit.agents.handoff import HandOff
+        return HandOff()
     return None if route == API else Transport(route)
 
 

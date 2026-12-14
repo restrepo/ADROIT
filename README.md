@@ -166,6 +166,8 @@ API billing is separate from a normal Claude or ChatGPT chat subscription. Check
 
 For OpenAI's models you can use your own ChatGPT plan instead of an API key, through your own signed-in Codex: see [using your own ChatGPT plan](docs/installation.md#using-your-own-chatgpt-plan-instead-of-an-api-key).
 
+With no API key at all, an assistant you already run yourself (Claude Code, or any other that supports the Model Context Protocol) can answer ADROIT's model requests through ADROIT's MCP server: ADROIT hands it the same requests it would send on a key and checks the answers in the same way. See [answering ADROIT's model requests with your own assistant](docs/installation.md#answering-adroits-model-requests-with-your-own-assistant).
+
 ### 1. Obtain a key from the provider you want to use
 
 **Anthropic / Claude**

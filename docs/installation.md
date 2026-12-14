@@ -301,6 +301,43 @@ What to know:
 - **Terms.** You use your own plan under its own terms. OpenAI documents running Codex from other programs on a
   ChatGPT sign-in.
 
+### Answering ADROIT's model requests with your own assistant
+
+An assistant you run yourself can answer ADROIT's model requests in place of a provider's API, with no API key:
+Claude Code, or any other assistant that supports the Model Context Protocol (MCP). ADROIT runs an MCP server that
+the assistant starts; through it the assistant starts an ADROIT command and answers each of its model requests.
+
+1. Register the server with your assistant. For Claude Code, from any folder:
+
+   ```bash
+   claude mcp add adroit -- uv run --project /path/to/ADROIT adroit-mcp
+   ```
+
+   Other assistants take the same command (`uv run --project /path/to/ADROIT adroit-mcp`) in their MCP settings.
+2. Ask the assistant to run a command, for example: "Use ADROIT to build a model of a real scalar singlet with a Z2
+   symmetry and a Higgs portal, with a budget of 1 USD, and answer its model requests." It calls `adroit_run` with
+   the command's arguments (`["idea", "--text", "...", "--budget", "1.00"]`), then `adroit_next_request` and
+   `adroit_submit_answer` for each request, and `adroit_status` to follow the run.
+
+What to know:
+
+- **The same requests and the same checks.** Each request is the one ADROIT would send on an API key: its system
+  prompt, with the JSON schema the answer must follow, and its conversation. The answer is parsed, validated and,
+  if invalid, asked again by the same code as an API answer, so the model files are built the same way. For the
+  closest match to a run on a key, let a fresh subagent with no tools write each answer from the request alone, on
+  the model the request names where your assistant lets you choose it.
+- **No key, no spending.** A run started by the server is given no API key, so it cannot spend on one. A paid
+  command's `--budget` still bounds its work: each answer is counted at the requested model's API price, from
+  tokens estimated at four characters each, and the run's ledger names the route as your own assistant.
+- **Your assistant, your terms.** ADROIT starts no assistant, holds no sign-in and sends your requests nowhere: your
+  assistant fetches them from ADROIT's server, as it would call any other tool, under its own terms and limits.
+- **Text only.** A step that sends a paper's pages or an image cannot be handed off; it stops and says so.
+- **Without the server.** `ADROIT_HANDOFF=/some/folder` makes any ADROIT command write its requests to that folder as
+  `<id>.request.json` and wait for `<id>.answer.json` (`{"text": "..."}`), up to `ADROIT_HANDOFF_TIMEOUT` seconds
+  (default six hours) for each.
+- **Where the runs are.** Under `runs/handoff/<run id>/`: the command's `log.txt`, `run.json` and the `requests/`
+  folder.
+
 ## 8. Cite the complete calculation stack
 
 Publications should cite ADROIT **and every research code/data source actually

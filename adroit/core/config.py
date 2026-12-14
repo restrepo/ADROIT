@@ -96,6 +96,9 @@ class Settings(BaseModel):
     # (``ADROIT_OPENAI_ACCOUNT=codex``); any other value is refused there
     anthropic_account: str = "api"
     openai_account: str = "api"
+    # the folder a run hands its model requests to, for the person's own assistant to answer through ADROIT's MCP
+    # server (``agents.handoff``; ``ADROIT_HANDOFF``): "" (the default) sends them to the providers as above
+    handoff: str = ""
     data_dir: Path = PROJECT_ROOT / "data"
     runs_dir: Path = PROJECT_ROOT / "runs"
     # Default LLM (Sonnet-class); hard steps may override to the Opus-class model.
@@ -164,6 +167,7 @@ def get_settings() -> Settings:
         openai_base_url=(variable("OPENAI_BASE_URL") or "").strip(),
         anthropic_account=env("ANTHROPIC_ACCOUNT", "api").strip().lower() or "api",
         openai_account=env("OPENAI_ACCOUNT", "api").strip().lower() or "api",
+        handoff=str(Path(env("HANDOFF", "").strip()).absolute()) if env("HANDOFF", "").strip() else "",
         llm_model=variable("ANTHROPIC_MODEL") or "claude-sonnet-5",
         llm_model_hard=variable("ANTHROPIC_MODEL_HARD") or "claude-opus-4-8",
         embedding_backend=env("EMBEDDINGS", "hash"),
