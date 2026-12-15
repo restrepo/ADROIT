@@ -168,6 +168,8 @@ For OpenAI's models you can use your own ChatGPT plan instead of an API key, thr
 
 With no API key at all, an assistant you already run yourself (Claude Code, or any other that supports the Model Context Protocol) can answer ADROIT's model requests through ADROIT's MCP server: ADROIT hands it the same requests it would send on a key and checks the answers in the same way. See [answering ADROIT's model requests with your own assistant](docs/installation.md#answering-adroits-model-requests-with-your-own-assistant).
 
+Claude Code users also get the repository's `adroit-model` skill, which builds a model file from a paper, a Lagrangian, a field content or an idea with a budget, audits it and checks it against its source, with no API key: see [building models with the `adroit-model` skill](docs/installation.md#building-models-from-a-paper-a-lagrangian-or-an-idea-with-claude-code-the-adroit-model-skill).
+
 ### 1. Obtain a key from the provider you want to use
 
 **Anthropic / Claude**

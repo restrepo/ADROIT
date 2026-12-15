@@ -1,0 +1,28 @@
+# Stueckelberg U(1)_{B-L} with Dirac dark matter: arXiv:2611.38197, Sec. 5.2, Eqs. (5.1)-(5.2).
+name: Stueckelberg B-L Dirac DM (arXiv 2611.38197 Eq 5.1)
+phase: unbroken
+source: "arXiv:2611.38197 Sec. 5.2, Eqs. (5.1)-(5.2): L ⊃ -1/4 Z'_{μν}Z'^{μν} + 1/2 m_{Z'}^2 Z'_μ Z'^μ + χ̄(i∂̸ - m_χ)χ + g_{B-L} Z'_μ(χ̄γ^μχ + J^μ_{B-L})"
+fields:
+  - {name: chi, role: dark_matter, spin: 0.5, mass_gev: 2000, mass_justification: "Sec. 5.2 prompt: m_χ ≈ 2 TeV", charges: {extra: {BL: 1}}, dark_parity: -1}
+  - {name: BL, role: mediator, spin: 1, self_conjugate: true, mass_gev: 5000, mass_justification: "Sec. 5.2: Stueckelberg m_Z' = 5 TeV", dark_parity: 1}
+  - {name: nuR, role: other, spin: 0.5, chirality: R, generations: 3, mass_gev: 1.0e-10, mass_justification: "Sec. 5.2: Dirac neutrino masses 0.1 eV", charges: {extra: {BL: -1}}, dark_parity: 1}
+  - {name: Q, role: standard_model, spin: 0.5, chirality: L, generations: 3, charges: {su3: "3", su2: 2, hypercharge: 0.16666666666666666, extra: {BL: 0.3333333333333333}}, dark_parity: 1}
+  - {name: uR, role: standard_model, spin: 0.5, chirality: R, generations: 3, charges: {su3: "3", hypercharge: 0.6666666666666666, extra: {BL: 0.3333333333333333}}, dark_parity: 1}
+  - {name: dR, role: standard_model, spin: 0.5, chirality: R, generations: 3, charges: {su3: "3", hypercharge: -0.3333333333333333, extra: {BL: 0.3333333333333333}}, dark_parity: 1}
+  - {name: L, role: standard_model, spin: 0.5, chirality: L, generations: 3, charges: {su2: 2, hypercharge: -0.5, extra: {BL: -1}}, dark_parity: 1}
+  - {name: eR, role: standard_model, spin: 0.5, chirality: R, generations: 3, charges: {hypercharge: -1, extra: {BL: -1}}, dark_parity: 1}
+couplings:
+  - {name: g_BL, value: 0.2, justification: "Sec. 5.2 and Fig. 2: g_{B-L} = 0.2"}
+terms:
+  - {fields: [{field: chi, conjugate: true}, {field: chi}, {field: BL}], lorentz: vector, coupling: g_BL, text: "g_BL BL_μ χ̄γ^μχ (Eq. 5.1)"}
+  - {fields: [{field: Q, conjugate: true}, {field: Q}, {field: BL}], lorentz: vector, coupling: "g_BL/3", text: "(g_BL/3) BL_μ Q̄γ^μQ (Eq. 5.2)"}
+  - {fields: [{field: uR, conjugate: true}, {field: uR}, {field: BL}], lorentz: vector, coupling: "g_BL/3", text: "(g_BL/3) BL_μ ūRγ^μuR (Eq. 5.2)"}
+  - {fields: [{field: dR, conjugate: true}, {field: dR}, {field: BL}], lorentz: vector, coupling: "g_BL/3", text: "(g_BL/3) BL_μ d̄Rγ^μdR (Eq. 5.2)"}
+  - {fields: [{field: L, conjugate: true}, {field: L}, {field: BL}], lorentz: vector, coupling: "-g_BL", text: "-g_BL BL_μ L̄γ^μL (Eq. 5.2)"}
+  - {fields: [{field: eR, conjugate: true}, {field: eR}, {field: BL}], lorentz: vector, coupling: "-g_BL", text: "-g_BL BL_μ ēRγ^μeR (Eq. 5.2)"}
+  - {fields: [{field: nuR, conjugate: true}, {field: nuR}, {field: BL}], lorentz: vector, coupling: "-g_BL", text: "-g_BL BL_μ ν̄Rγ^μνR (Eq. 5.2)"}
+stability: "Z2 under which only chi is odd (Sec. 5.2)"
+assumptions:
+  - "Stueckelberg mass for BL: no B-L Higgs scalar (Sec. 5.2)"
+  - "Kinetic mixing with hypercharge set to zero (Sec. 5.2)"
+  - "Right-handed neutrinos with B-L = -1 and Dirac masses 0.1 eV (Sec. 5.2)"

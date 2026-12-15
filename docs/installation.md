@@ -338,6 +338,41 @@ What to know:
 - **Where the runs are.** Under `runs/handoff/<run id>/`: the command's `log.txt`, `run.json` and the `requests/`
   folder.
 
+### Building models from a paper, a Lagrangian or an idea with Claude Code (the `adroit-model` skill)
+
+The repository carries a Claude Code skill, [`.claude/skills/adroit-model`](../.claude/skills/adroit-model/SKILL.md),
+that builds the model file `adroit track1` runs from whatever you give, with no API key, and checks it. Claude Code
+loads it whenever it works in an ADROIT checkout; to use it from any folder, link it into your own skills:
+
+```bash
+ln -s /path/to/ADROIT/.claude/skills/adroit-model ~/.claude/skills/adroit-model
+```
+
+Then ask in your own words, for example:
+
+- "Use ADROIT to build a model of a real scalar singlet with a Z2 symmetry and a Higgs portal, with a budget of 1 USD."
+- "Build the ADROIT model of Sec. 5.2 of arXiv:2611.38197 from its Eqs. (5.1)-(5.2) and check it against the paper."
+- "Here is my Lagrangian (TeX below): make it an ADROIT model."
+- "Compare the model ADROIT's builder made with the one of this paper."
+
+It takes one of three routes:
+
+| Input | Route | Cost |
+|---|---|---|
+| An idea in words, with a budget, a number of models or an EFT dimension | ADROIT's model builder, its requests answered through the MCP hand-off by fresh subagents given only each request | the budget caps the estimated cost; nothing is billed |
+| A paper (arXiv id, PDF or TeX, with section or equation numbers), a Lagrangian typed or in words, an existing model to revise | Claude writes the typed model from the equations; `adroit idea --lagrangian` audits it | $0 |
+| A field content alone | `adroit idea --fields` writes every allowed term; the values come from the source or from you | $0 |
+
+Whatever the route, the model must pass ADROIT's audit (Lorentz and gauge invariance, spins, hermiticity,
+dimensions), every term the symmetries allow but the model leaves out must be added or stated as set to zero, and
+the model is compared with its source term by term. Two models of the same physics are compared with the skill's
+`scripts/compare_models.py`, which matches fields by quantum numbers and terms by numerical coefficient. Where the
+source quotes numbers (a scan, a relic density, an exclusion), the skill reruns ADROIT on them.
+
+The skill's worked example is the paper's Stueckelberg $B-L$ model (Sec. 5.2). Built from the paper's own prompt
+through the hand-off, and written by hand from Eqs. (5.1)-(5.2), the two models agree term by term. ADROIT's paper
+intake (`adroit models paper`) is not used: it sends page images, which the hand-off does not carry.
+
 ## 8. Cite the complete calculation stack
 
 Publications should cite ADROIT **and every research code/data source actually
