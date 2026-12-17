@@ -169,7 +169,7 @@ class GenericModel(Portal):
         if why := _feeble(self._json(p), self.scan, self.tied, p.m_chi, p.m_med):
             return why
         if why := _charged_relic(rules) or _light_higgs(mb, rules) or _hadronic_window(mb, rules, model) \
-                or _no_channel(mb, rules, model) or _contact_validity(mb, rules):
+                or _no_channel(mb, rules, model) or _contact_validity(mb, rules, self.model_spec().contact_validity):
             return why
         if why := _components(mb, rules) or self._thermal_history(p, mb, rules, model) or \
                 _unresolved_pole(mb, rules, model):
@@ -267,7 +267,7 @@ class GenericModel(Portal):
         except (ValueError, RuntimeError, ArithmeticError) as error:
             out.append(f"{generic_regimes.QUALIFICATION}: the regime check could not be computed ({error})")
         lines = generic_id.lines_flag(mb, rules)
-        contact = _contact_flag(mb, rules)
+        contact = _contact_flag(mb, rules, self.model_spec().contact_validity)
         return out + [flag for flag in (lines, contact) if flag]
 
     def invisible(self, p: Point) -> dict[str, float]:
@@ -1019,16 +1019,46 @@ def _contact_scale(mb, rules) -> tuple[float, float] | None:
     Λ = |c|^(−1/2) of the strongest contact structure. Each structure's c is the sum over every term with the same legs
     and the same pair of bilinears, so a contact written as two halves, or as two terms that cancel, is judged as the
     operator it adds up to (the tactical audit's T20-04, 2026-10-20: two halves had escaped the refusal of the whole)."""
+    from adroit.model_building.current_contact import contact_scales
     dm = mb.spectrum.dark_matter()
+    scales = contact_scales(rules)              # a scalar's current–current contacts, through their auxiliary vector
     summed: dict[tuple, complex] = {}
     for v in rules.vertices:
         if v.kind == "FFFF" and dm.name in {x.rstrip("~") for x in v.legs}:
             for first, second, c in v.structure:
                 summed[v.legs, first, second] = summed.get((v.legs, first, second), 0.0) + c
     largest = max((abs(c) for c in summed.values()), default=0.0)
-    if largest <= 0:
+    candidates = ([largest ** -0.5] if largest > 0 else []) + scales
+    if not candidates:
         return None
-    return 2 * dm.mass_gev * (1 + 1.5 / CONTACT_X_F), largest ** -0.5
+    return 2 * dm.mass_gev * (1 + 1.5 / CONTACT_X_F), min(candidates)
+
+
+UNITARITY_EPSILON = 1.0 / 9.0    # criterion "unitarity": the truncation error s_eff/M_*² allowed without a flag
+UNITARITY_S_EFF = 2.1            # √s_eff = 2.1 m_χ, the typical energy of a p-wave thermal average
+
+
+def _current_eps(mb, rules) -> float | None:
+    """ε_min = 2√N a₁(s_eff) = s_eff/(ḡ Λ̂)² of a scalar's current–current contacts (criterion "unitarity"), or None
+    without one. The J = 1 wave of S_R S_I → f f̄ per helicity channel is a₁ = c s/(24√2 π) (massless), and the channels
+    do not rescatter at this order, so the coupled-channel eigenvalue is a₁ with c → (Σ_i c_i²)^{1/2}: Σ over each
+    auxiliary vector's fermion vertices of colour × (g_L² + g_R²) = colour × 2(c² + c₂²), times (g_S/M²)². Perturbative
+    unitarity, √N a₁ ≤ ½, caps the completion's coupling at ḡ, s ≤ ḡ²Λ̂²; ε_min is the smallest truncation error
+    s_eff/M_*² any completion with g_* ≤ ḡ allows. For a universal vector coupling to six quarks (N = 36) ḡ = 2.98."""
+    from adroit.model_building.current_contact import is_auxiliary
+    total = 0.0
+    for x in rules.particles:
+        if not is_auxiliary(x.name):
+            continue
+        dark = max((abs(v.c) for v in rules.vertices if v.kind == "VSS" and v.legs[0] == x.name), default=0.0)
+        by = {p.name: p for p in rules.particles} | {p.anti: p for p in rules.particles if p.anti}
+        channels = sum((3 if by[v.legs[0]].colour == "3" else 1) * 2 * (abs(v.c) ** 2 + abs(v.c2) ** 2)
+                       for v in rules.vertices if v.kind == "FFV" and v.legs[2] == x.name)
+        total += (dark / x.mass ** 2) ** 2 * channels
+    if not total:
+        return None
+    s_eff = (UNITARITY_S_EFF * mb.spectrum.dark_matter().mass_gev) ** 2
+    return 2 * math.sqrt(total) * s_eff / (24 * math.sqrt(2) * math.pi)
 
 
 def contact_shift(root_s: float, scale: float) -> float:
@@ -1037,11 +1067,16 @@ def contact_shift(root_s: float, scale: float) -> float:
     return 1.0 / (1.0 - (root_s / scale) ** 2) ** 2 - 1.0
 
 
-def _contact_validity(mb, rules) -> str:
+def _contact_validity(mb, rules, criterion: str = "unit") -> str:
     """Why a contact term's relic is not computed: √s at freeze-out is not well below its scale (``_contact_scale``),
     √s > Λ/``CONTACT_MARGIN``; or "". Below, the relic holds up to O(s/Λ²) corrections from whatever completes the
     contact (``contact_shift``: about 27% in the rate at the margin), and between Λ/``CONTACT_FLAG_MARGIN`` and the
     margin it is flagged (``_contact_flag``)."""
+    if criterion == "unitarity" and (eps := _current_eps(mb, rules)) is not None:
+        if eps > 1.0:
+            return (f"√s_eff = {UNITARITY_S_EFF:g} m_χ breaks the contact's coupled-channel unitarity (ε_min = "
+                    f"{eps:.3g} > 1): no perturbative completion describes freeze-out")
+        return ""
     found = _contact_scale(mb, rules)
     if found is None:
         return ""
@@ -1052,10 +1087,15 @@ def _contact_validity(mb, rules) -> str:
     return ""
 
 
-def _contact_flag(mb, rules) -> str:
+def _contact_flag(mb, rules, criterion: str = "unit") -> str:
     """The flag of a contact term's relic computed near its validity's edge, Λ/``CONTACT_FLAG_MARGIN`` < √s ≤
     Λ/``CONTACT_MARGIN``, with the shift a unit-coupling mediator of mass Λ would make; or "" (the owner's decision #6,
     2026-10-20: keep Λ/3, flag Λ/5 to Λ/3). Above the margin the relic is refused, not flagged."""
+    if criterion == "unitarity" and (eps := _current_eps(mb, rules)) is not None:
+        if eps <= UNITARITY_EPSILON:
+            return ""
+        return (f"contact term beyond its truncation bound: at √s_eff = {UNITARITY_S_EFF:g} m_χ the smallest "
+                f"dimension-eight correction a perturbative completion allows is ε_min = {eps:.2g} > 1/9 of the rate")
     found = _contact_scale(mb, rules)
     if found is None:
         return ""

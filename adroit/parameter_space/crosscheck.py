@@ -68,3 +68,80 @@ def crosscheck(entry_id: str, point: Point, its_equation_of_state: bool = False)
     result = mo.run_micromegas(request)
     return CrossCheck(entry=entry_id, point=point, adroit=ours, micromegas=result.omega_h2, model=model,
                       version=result.version, error=result.error or "")
+
+
+# --- a typed model through its CalcHEP export (branch oq-scalar-contact) ------------------------------------------
+
+SHADOWED = ("CalcHEP_src", "include", "Data", "Packages", "calchep.ini")   # read only: linked
+COPIED = ("lib", "sources")                                                 # rebuilt by a project's make: copied
+
+
+def _shadow(root, install):
+    """A folder beside the micrOMEGAs installation's parts, so that a new project builds outside the tools folder:
+    the parts a build only reads are linked, the two it rebuilds (``lib``, ``sources``) copied once. Nothing is written
+    into the tools folder, which ADROIT fingerprints."""
+    import shutil
+    root.mkdir(parents=True, exist_ok=True)
+    for name in SHADOWED:
+        link = root / name
+        if not link.exists():
+            link.symlink_to(install / name)
+    for name in COPIED:
+        if not (root / name).exists():
+            shutil.copytree(install / name, root / name, symlinks=True)
+    return root
+
+
+def generic_crosscheck(spec, m_chi: float | None = None, workdir=None, its_equation_of_state: bool = False,
+                       vv_modes: tuple[str, ...] = ("1:1",)) -> CrossCheck:
+    """ADROIT's Ωh² of a typed model beside micrOMEGAs's, from the model's CalcHEP export
+    (``model_building.calchep_export``) at its benchmark (or at ``m_chi``). micrOMEGAs's project is built in
+    ``workdir`` (default ``runs/micromegas_generic``) beside a shadow of the installation (``_shadow``), its name the
+    hash of the exported tables, so a model is compiled once."""
+    import hashlib
+    import shutil
+    import subprocess
+    from pathlib import Path
+    from adroit.constraints import micromegas as mo
+    from adroit.constraints import relic
+    from adroit.core.config import child_environment
+    from adroit.model_building import calchep_export
+    from adroit.parameter_space.portals.generic import GenericModel
+    engine = GenericModel.for_spec(spec)
+    point = engine.point() if m_chi is None else engine.point().model_copy(update={"m_chi": m_chi})
+    if its_equation_of_state:
+        with relic.equation_of_state(relic.tabulated_dof(mo.resolve_install(None) / "Data" / "hgEff" / "DHS.thg")):
+            ours = engine.omega_h2(point)
+    else:
+        ours = engine.omega_h2(point)
+    mb, rules, _ = engine.at(point)
+    install = mo.resolve_install(None)
+    root = _shadow(Path(workdir or "runs/micromegas_generic").resolve(), install)
+    tables = root / "tables"
+    shutil.rmtree(tables, ignore_errors=True)
+    try:
+        calchep_export.write(rules, tables, install, title=spec.name[:60])
+    except calchep_export.ExportError as error:
+        return CrossCheck(entry=spec.name, point=point, adroit=ours, error=f"no CalcHEP export: {error}")
+    digest = hashlib.sha256(b"".join((tables / f"{n}1.mdl").read_bytes()
+                                     for n in ("vars", "func", "prtcls", "lgrng"))).hexdigest()[:12]
+    project = root / f"m{digest}"
+    exe = project / mo.EXECUTABLE_NAME
+    if not exe.is_file():
+        project.mkdir(exist_ok=True)
+        subprocess.run(["tar", "-xf", str(root / "sources" / "new.tar")], cwd=project, check=True)
+        for f in tables.iterdir():
+            shutil.copy(f, project / "work" / "models" / f.name)
+        shutil.copy(Path(mo.__file__).with_name(mo.C_SOURCE_NAME), project / mo.C_SOURCE_NAME)
+        built = subprocess.run(["make", f"main={mo.C_SOURCE_NAME}"], cwd=project, capture_output=True, text=True,
+                               env=child_environment())
+        if built.returncode or not exe.is_file():
+            return CrossCheck(entry=spec.name, point=point, adroit=ours, model=project.name,
+                              error=f"micrOMEGAs build failed: {(built.stdout + built.stderr)[-400:]}")
+    settings = mo.OmegaSettings(vv_modes=list(vv_modes))
+    run = subprocess.run(mo.build_command(exe, {}, settings), cwd=project, capture_output=True, text=True,
+                         timeout=settings.timeout_s, env=child_environment())
+    parsed = mo.parse_output(run.stdout)
+    omega, _ = mo._summarise(parsed, settings) if parsed["done"] and not parsed["errors"] else (None, None)
+    return CrossCheck(entry=spec.name, point=point, adroit=ours, micromegas=omega, model=project.name,
+                      version=mo.install_version(install), error="; ".join(parsed["errors"]))

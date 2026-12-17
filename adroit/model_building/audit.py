@@ -88,7 +88,7 @@ def lorentz_problems(spec: ModelSpec, term: ModelTerm) -> list[str]:
         "chiral": (f == 2 and v <= 1) or (f == 4 and v == 0),
         "dipole": f == 2 and v == 1, "anapole": f == 2 and v == 1, "charge_radius": f == 2 and v == 1,
         "tensor": (f == 2 and v == 1) or (f == 4 and v == 0),
-        "scalar_current": s == 2 and v == 1 and f == 0,
+        "scalar_current": (s == 2 and v == 1 and f == 0) or (s == 2 and f == 2 and v == 0),   # J_S·(f̄γf) contact
         "kinetic_mixing": v == 2 and f == 0 and s == 0,
         "scalar": v % 2 == 0 and f in (0, 2, 4), "pseudoscalar": f in (2, 4) and v % 2 == 0,
     }
@@ -147,6 +147,12 @@ def dimension_problems(spec: ModelSpec, term: ModelTerm) -> tuple[list[str], lis
     if d_op > 4:
         dm = spec.dark_matter.mass_gev
         value = next((c.value for c in spec.couplings if c.name == term.coupling), None)
+        if value is None:                       # a formula of stated couplings (C_q/Lambda_q**2): its value
+            from adroit.library.interactions.derivation import evaluate_expression, symbol_table
+            try:
+                value = abs(complex(evaluate_expression(term.coupling, symbol_table(spec), allow_complex=True)))
+            except (KeyError, ValueError, NameError, TypeError, ZeroDivisionError):
+                value = None
         cutoff = abs(value) ** (-1.0 / (d_op - 4)) if value else None
         return [], [f"{_label(term)}: dimension-{d_op:g} operator; " + "; ".join(eft.eft_flags(d_op, cutoff, dm) or
                                                                               ["EFT valid at the stated cutoff"])]

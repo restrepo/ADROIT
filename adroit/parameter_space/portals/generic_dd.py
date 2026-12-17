@@ -172,6 +172,43 @@ def inelastic_couplings(mb, rules, partner: str) -> tuple[Nucleon | None, str]:
     return Nucleon(**out), ""
 
 
+def scalar_inelastic_couplings(mb, rules, partner: str) -> tuple[Nucleon | None, str]:
+    """(c₁ᵖ, c₁ⁿ at q → 0 of a scalar dark matter's off-diagonal vector vertex to ``partner``, or None; why not)
+    (branch ``oq-scalar-contact``). The two real states of a split complex scalar, S_R and S_I, are joined only by the
+    current J_S = S_I∂S_R − S_R∂S_I; each neutral vector X with X·J_S and quark currents is matched as the elastic
+    complex scalar's (``dd_matching._scalar_exchange``: C61q = −g_S b_q/m_X², the VSS vertex taken between the two
+    states), so c₁ᴺ = 2C61u + C61d (p), C61u + 2C61d (n), the normalisation in which the elastic complex scalar of the
+    same couplings has σ = μ²c₁²/π. One overall phase (the VSS vertex of two real fields is imaginary) is removed, as
+    for fermions; only |c|² enters the inelastic rate. A scalar exchange between the two states (SSS) is not reduced
+    here, and says so."""
+    import cmath
+    from dataclasses import replace
+    from adroit.model_building.feynman import yukawa_mass
+    dm = mb.spectrum.dark_matter()
+    found = [x for x in dd.exchanges(rules, dm.name, partner, "C") if x.spin == 1]
+    if any(x.spin == 0 for x in dd.exchanges(rules, dm.name, partner, "C")):
+        return None, "a scalar joins the dark matter to its partner: its inelastic matching is not computed"
+    lead = max((x.dm[0] for x in found), key=abs, default=0j)
+    if not abs(lead):
+        return None, "nothing couples the dark matter to its partner through a vector that couples to quarks"
+    turn = cmath.exp(-1j * cmath.phase(lead))
+    turned = [replace(x, dm=(x.dm[0] * turn, 0j),
+                      quarks=dict(x.quarks)) for x in found]
+    if any(abs(complex(x.dm[0]).imag) > 1e-9 * abs(lead) for x in turned):
+        return None, "its exchanges' vertices differ in phase: their interference is not reduced here"
+    masses = {q: yukawa_mass(q) for q in dd.QUARKS}
+    c: dict[str, float] = {}
+    for x in turned:
+        dd._scalar_exchange(c, replace(x, dm=(x.dm[0].real, 0.0)), masses)
+    c = {k: complex(v).real for k, v in c.items()}
+    out = {"c1_p": 2 * c.get("C61u", 0.0) + c.get("C61d", 0.0), "c1_n": c.get("C61u", 0.0) + 2 * c.get("C61d", 0.0),
+           "c4_p": 0.0, "c4_n": 0.0}
+    scale = max(abs(v) for v in out.values())
+    if not scale:
+        return None, "its off-diagonal vertex gives no O1 coupling at q → 0"
+    return Nucleon(**{k: (v if abs(v) > 1e-12 * scale else 0.0) for k, v in out.items()}), ""
+
+
 def inelastic_state(mb, rules) -> tuple[str, float, str] | None:
     """(the partner, its splitting in GeV, the boson joining them) of ``inelastic_partner``; None if none."""
     dm = mb.spectrum.dark_matter()
@@ -248,8 +285,10 @@ def scattering(mb, rules) -> Scattering:
         return Scattering(anapole, m, "loop (the lepton partner's anapole)", pending, notes)
     if partner:
         name, delta, _ = inelastic_state(mb, rules)
-        coupled, why = inelastic_couplings(mb, rules, name) if mb.spectrum.dark_matter().spin == 0.5 else (
-            None, "the dark matter is not a fermion: its inelastic matching is not computed")
+        spin = mb.spectrum.dark_matter().spin
+        coupled, why = inelastic_couplings(mb, rules, name) if spin == 0.5 else (
+            scalar_inelastic_couplings(mb, rules, name) if spin == 0 else
+            (None, "the dark matter is a vector: its inelastic matching is not computed"))
         return Scattering(Nucleon(suppressed="inelastic only"), m, "inelastic", pending, notes, inelastic=True,
                           splitting_kev=delta * 1e6, inelastic_nucleon=coupled, inelastic_reason=why)
     suppressed = dd.momentum_suppressed(m)

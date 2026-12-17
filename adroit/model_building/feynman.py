@@ -1143,8 +1143,9 @@ def widths(particles: list[ParticleRecord], vertex_list: list[MassVertex]) -> di
     by = {p.name: p for p in particles}
     by |= {p.anti: p for p in particles if p.anti}
     out = {p.name: 0.0 for p in particles}
+    from adroit.model_building.current_contact import is_auxiliary
     for p in particles:
-        if p.spin == 0.5 or p.mass <= 0:
+        if p.spin == 0.5 or p.mass <= 0 or is_auxiliary(p.name):     # a contact's auxiliary vector has no width
             continue
         for v in vertex_list:
             if v.kind not in ("SSS", "FFS", "FFV", "VSS", "VVS") or v.legs.count(p.name) != 1:

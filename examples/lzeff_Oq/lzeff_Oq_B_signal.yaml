@@ -1,0 +1,28 @@
+# Complex scalar singlet, benchmark B (O_q alone, C_H = 0): restrepo/LZeff main.tex, Sec. II, Eqs. (1)-(4), Table II.
+name: LZeff complex scalar benchmark B (O_q)
+phase: unbroken
+source: "restrepo/LZeff main.tex (main, f4354d7), Sec. II: V ⊃ m_S^2|S|^2 - (mu'^2/2)(S^2+S*^2) (Eq. 1); J_S^mu = S^dag i<->d^mu S (Eq. 2); O_q = (C_q/Lambda_q^2) J_S^mu sum_q qbar gamma_mu q (Eq. 4), all six flavours, C_q = 1, C_H = 0"
+fields:
+  - {name: S, role: dark_matter, spin: 0, self_conjugate: false, mass_gev: 1000, mass_justification: "Table II row m_S = 1000 GeV", dark_parity: -1}
+  - {name: Q, role: standard_model, spin: 0.5, chirality: L, generations: 3, charges: {su3: "3", su2: 2, hypercharge: 0.16666666666666666}, dark_parity: 1}
+  - {name: uR, role: standard_model, spin: 0.5, chirality: R, generations: 3, charges: {su3: "3", hypercharge: 0.6666666666666666}, dark_parity: 1}
+  - {name: dR, role: standard_model, spin: 0.5, chirality: R, generations: 3, charges: {su3: "3", hypercharge: -0.3333333333333333}, dark_parity: 1}
+  - {name: L, role: standard_model, spin: 0.5, chirality: L, generations: 3, charges: {su2: 2, hypercharge: -0.5}, dark_parity: 1}
+couplings:
+  - {name: Cq, value: 1.0, justification: "Sec. II: C_q = 1"}
+  - {name: Lq, value: 2382.0, mass_dimension: 1, justification: "Table II, B: Lambda_q = 2382 GeV at m_S = 1000 GeV (relic value)"}
+  - {name: Lnu, value: 100000.0, mass_dimension: 1, justification: "Sec. II.E: a neutrino coupling with Lambda_nu/sqrt(c_nu) below 80-125 TeV empties S_I; 100 TeV chosen, here through the lepton-doublet current"}
+  - {name: dlt, value: 0.000340, mass_dimension: 1, justification: "Table II: delta_N=1 = 342-345 keV near 1 TeV; 340 keV for the signal fit; mu^2 = delta m_S (Eq. 1)"}
+terms:
+  - {fields: [{field: S}, {field: S}], lorentz: scalar, coupling: "dlt*m_S/2", plus_hc: true, text: "+(mu'^2/2)(S^2 + S*^2) in L, i.e. -V of Eq. (1)"}
+  - {fields: [{field: S, conjugate: true}, {field: S}, {field: Q, conjugate: true}, {field: Q}], lorentz: scalar_current, coupling: "Cq/Lq**2", text: "(C_q/Lambda_q^2) J_S^mu Qbar gamma_mu Q (Eq. 4, left-handed part)"}
+  - {fields: [{field: S, conjugate: true}, {field: S}, {field: uR, conjugate: true}, {field: uR}], lorentz: scalar_current, coupling: "Cq/Lq**2", text: "(C_q/Lambda_q^2) J_S^mu uRbar gamma_mu uR (Eq. 4)"}
+  - {fields: [{field: S, conjugate: true}, {field: S}, {field: dR, conjugate: true}, {field: dR}], lorentz: scalar_current, coupling: "Cq/Lq**2", text: "(C_q/Lambda_q^2) J_S^mu dRbar gamma_mu dR (Eq. 4)"}
+  - {fields: [{field: S, conjugate: true}, {field: S}, {field: L, conjugate: true}, {field: L}], lorentz: scalar_current, coupling: "1/Lnu**2", text: "(1/Lambda_nu^2) J_S^mu Lbar gamma_mu L: the neutrino coupling that benchmark B needs (Sec. II.E)"}
+contact_validity: unitarity
+stability: "Z2: S -> -S (the global U(1) of S is broken only by mu'^2, Eq. 1)"
+assumptions:
+  - "Benchmark B: C_H = 0, so no J_S (H^dag i<->D H) term (Sec. II)"
+  - "Higgs-portal operators |S|^2|H|^2 and (S^2+S*^2)|H|^2 assumed absent (Sec. II)"
+  - "dark quartics (S S S S, S S S S*, S S S* S*) assumed absent: they change neither the relic nor direct detection at tree level"
+  - "The neutrino coupling that B needs for S_I decay (Sec. II.E) is written as J_S . Lbar gamma L with Lambda = 100 TeV; it also couples S to charged leptons, closed for decays at delta < 2 m_e and negligible elsewhere"

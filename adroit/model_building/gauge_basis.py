@@ -766,6 +766,11 @@ def build(spec: ModelSpec) -> GaugeBasis:
         spec = generations.expand(spec)                  # a new field of several generations is that many fields
     except generations.GenerationError as error:
         raise GaugeBasisError(str(error)) from error
+    from adroit.model_building import current_contact
+    try:
+        spec = current_contact.expand(spec)              # J_S·(f̄γf) contacts as an auxiliary vector's exchange
+    except current_contact.ContactError as error:
+        raise GaugeBasisError(str(error)) from error
     if spec.phase is Phase.broken and any(f.vev_gev for f in spec.fields):
         raise GaugeBasisError("a model written below electroweak symmetry breaking has no vacuum values: its fields "
                               "are already the fluctuations")

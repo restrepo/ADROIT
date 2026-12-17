@@ -27,6 +27,7 @@ from __future__ import annotations
 
 from enum import Enum
 import keyword
+from typing import Literal
 import math
 import re
 
@@ -213,6 +214,10 @@ class ModelSpec(StrictModel):
     relic_fraction: float = Field(default=1.0, gt=0.0, le=1.0)   # of Ωh² = 0.12, by thermal freeze-out
     yukawa: str = "sm"                    # what m_q, m_l, m_f mean in stated couplings (``model_building.yukawa``)
     cosmology: str = STANDARD_COSMOLOGY
+    # how a contact term's relic is judged valid (``portals.generic._contact_validity``, branch oq-scalar-contact):
+    # "unit" (the default) √s_fo ≤ Λ/3, a unit-coupling completion; "unitarity" the completion's coupling up to the
+    # contact's coupled-channel unitarity bound, with truncation error ε ≤ 1/9 at √s_eff = 2.1 m_χ
+    contact_validity: Literal["unit", "unitarity"] = "unit"
     physical_fit: PhysicalFitRange | None = None
     vector_currents: VectorCurrentContract | None = None
     scalar_potential: ScalarPotentialContract | None = None

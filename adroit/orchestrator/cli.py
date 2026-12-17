@@ -1529,7 +1529,8 @@ def records_verify(record_id: str = typer.Argument(..., help="a record's id"),
 
 
 @app.command()
-def crosscheck(portal: str = typer.Argument(..., help="inert_doublet, higgs_portal_scalar or b_minus_l"),
+def crosscheck(portal: str = typer.Argument(..., help="inert_doublet, higgs_portal_scalar or b_minus_l, or a typed "
+                                             "model file (YAML) through its CalcHEP export"),
                m_chi: float = typer.Option(None, "--m-chi", help="dark-matter mass m_χ in GeV (default: the benchmark's)"),
                m_med: float = typer.Option(None, "--m-med", help="mediator mass in GeV; inert_doublet: M_H± "
                                            "(default: the benchmark's)"),
@@ -1541,6 +1542,16 @@ def crosscheck(portal: str = typer.Argument(..., help="inert_doublet, higgs_port
                                          "portals (default: the benchmark's)")) -> None:
     """ADROIT's Ωh² beside micrOMEGAs's (built in the tools folder), at the portal's benchmark or a given point. $0."""
     from adroit.parameter_space import crosscheck as cc, library
+    if portal.endswith((".yaml", ".yml")):                         # a typed model (branch oq-scalar-contact)
+        import yaml
+        from adroit.core.model_spec import ModelSpec
+        spec = ModelSpec.model_validate(yaml.safe_load(open(portal)))
+        result = cc.generic_crosscheck(spec, m_chi)
+        ratio = f"{result.ratio:.3f}" if result.ratio else "—"
+        typer.echo(f"{spec.name} at m_chi = {result.point.m_chi:g} GeV:\n  ADROIT Ωh² = {result.adroit}\n  "
+                   f"{result.version} (CalcHEP export {result.model}) Ωh² = {result.micromegas}\n  ratio {ratio}"
+                   + (f"\n  error: {result.error}" if result.error else ""))
+        return
     try:
         point = library.entry(portal).point
     except KeyError as error:
