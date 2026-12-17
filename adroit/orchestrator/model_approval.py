@@ -46,6 +46,8 @@ SCHEMA_ERAS = (
     SchemaEra(4, "2026-10-20 (the owner's decision #5, several generations): a field's masses_gev and a term's flavour",
               (("fields", "masses_gev", None), ("terms", "flavour", None))),
     SchemaEra(5, "2026-10-20 (the owner's decision #2): the model's Yukawa convention", (("", "yukawa", "sm"),)),
+    SchemaEra(6, "2026-12-17 (branch oq-scalar-contact): the contact-validity criterion",
+              (("", "contact_validity", "unit"),)),
 )
 SCHEMA_VERSION = SCHEMA_ERAS[-1].version
 
